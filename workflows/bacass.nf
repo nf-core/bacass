@@ -59,6 +59,7 @@ include { QC_NANOPLOT_TOULLIGQC                 } from '../subworkflows/local/qc
 include { KMERFINDER_SUMMARY_DOWNLOAD           } from '../subworkflows/local/kmerfinder_summary_download'
 include { FASTA_CONSENSUS_AUTOCYCLER            } from '../subworkflows/nf-core/fasta_consensus_autocycler/main'
 include { BAKTA_DBDOWNLOAD_RUN                  } from '../subworkflows/local/bakta_dbdownload_run'
+include { SHORT_READ_POLISH                     } from '../subworkflows/local/short_read_polish/main'
 include { paramsSummaryMap                      } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc                  } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML                } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -148,7 +149,8 @@ workflow BACASS {
     ch_fastqc_raw_multiqc  = channel.empty()
     ch_fastqc_trim_multiqc = channel.empty()
     ch_fastp_json_multiqc  = channel.empty()
-    if (params.assembly_type in ['short', 'hybrid', 'auto']) {
+    if (params.assembly_type in ['short', 'hybrid', 'auto'] ||
+        (params.assembly_type == 'long' && (!params.skip_polypolish || !params.skip_pypolca))) {
         //
         // MODULE: Concatenate FastQ files from same sample if required
         //
@@ -803,6 +805,17 @@ workflow BACASS {
             tuple(meta, fasta)
         }
         .set { ch_assembly }
+
+    //
+    // SUBWORKFLOW: Short-read polishing of long-read-only assemblies.
+    //
+    if (params.assembly_type == 'long' && (!params.skip_polypolish || !params.skip_pypolca)) {
+        SHORT_READ_POLISH(
+            ch_assembly,
+            ch_short_preprocessed
+        )
+        ch_assembly = SHORT_READ_POLISH.out.assembly
+    }
 
     //
     // MODULE: Kraken2, QC for sample purity

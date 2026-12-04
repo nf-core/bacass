@@ -214,6 +214,10 @@ Checkout the [Autocycler](https://github.com/rrwick/Autocycler) documentation fo
 
 Assemblies that include ONT long reads, including hybrid assemblies, can be polished using [Medaka](https://github.com/nanoporetech/medaka) or [NanoPolish](https://github.com/jts/nanopolish). Nanopolish requires Fast5 files.
 
+Long-read-only assemblies can also be polished with short reads. This applies when `--assembly_type long` is forced and the samplesheet supplies short reads. The pipeline runs [Polypolish](https://github.com/rrwick/Polypolish) and then [pypolca](https://github.com/gbouras13/pypolca), both with `--careful`. Use `--skip_polypolish` or `--skip_pypolca` to skip either tool.
+
+Medaka or Nanopolish runs first when enabled. The final assembly is the pypolca output when it runs, otherwise the Polypolish output, otherwise the assembly from the long-read assembler.
+
 <details markdown="1">
 <summary>Output files</summary>
 
@@ -226,6 +230,14 @@ Assemblies that include ONT long reads, including hybrid assemblies, can be poli
 
 - `assembly/polishing/nanopolish/`
   - `polished_genome.fa`: Polished consensus assembly in fasta format
+
+- `assembly/polishing/polypolish/`
+  - `*-polypolish.fasta`: Polypolish-polished assembly in fasta format
+
+- `assembly/polishing/pypolca/<polished_sample_id>/`
+  - `*_corrected.fasta`: pypolca-corrected assembly in fasta format
+  - `*.vcf`: Variants used for correction
+  - `*.report`: pypolca report
 
 </details>
 

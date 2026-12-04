@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "SHORT_READ_POLISH"
+description: Polish long-read-only assemblies with short reads using Polypolish and pypolca
+keywords:
+  - assembly
+  - polishing
+  - short-reads
+  - long-reads
+  - polypolish
+  - pypolca
+components:
+  - bwa/index
+  - bwa/mem
+  - gunzip
+  - polypolish/polish
+  - pypolca/run
+input:
+  - ch_assembly:
+      type: file
+      description: |
+        Structure: [ val(meta), path(assembly) ]
+        Assemblies to polish. Only assemblies with meta.assembly_type set to long are processed.
+  - ch_short_reads:
+      type: file
+      description: |
+        Structure: [ val(meta), path(reads) ]
+        Preprocessed short reads, paired by meta.sample with the assemblies.
+output:
+  - assembly:
+      type: file
+      description: |
+        Structure: [ val(meta), path(assembly) ]
+        Polished assemblies, unchanged assemblies without short reads, and assemblies that are not long-read-only.
+authors:
+  - "@d4straub"
+maintainers:
+  - "@d4straub"

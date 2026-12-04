@@ -106,6 +106,14 @@
 
   > Loman NJ, Quick J, Simpson JT. A complete bacterial genome assembled de novo using only nanopore sequencing data. Nat Methods. 2015 Aug;12(8):733-735. doi: 10.1038/nmeth.3444.
 
+- [Polypolish](https://github.com/rrwick/Polypolish)
+
+  > Wick RR, Holt KE. Polypolish: Short-read polishing of long-read bacterial genome assemblies. PLoS Comput Biol. 2022;18(1):e1009802. doi: 10.1371/journal.pcbi.1009802.
+
+- [pypolca](https://github.com/gbouras13/pypolca)
+
+  > Bouras G, Judd LM, Edwards RA, Vreugde S, Stinear TP, Wick RR. How low can you go? Short-read polishing of Oxford Nanopore bacterial genome assemblies. Microb Genom. 2024. doi: 10.1099/mgen.0.001254.
+
 - [BUSCO](https://doi.org/10.1093/molbev/msab199)
 
   > Manni M, Berkeley MR, Seppey M, Simão FA, Zdobnov EM. BUSCO Update: Novel and Streamlined Workflows along with Broader and Deeper Phylogenetic Coverage for Scoring of Eukaryotic, Prokaryotic, and Viral Genomes. Mol Biol Evol. 2021 Oct 9;38(10):4647-4654. doi: 10.1093/molbev/msab199.

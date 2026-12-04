@@ -1,0 +1,118 @@
+/*
+ * Short-read polishing of long-read-only assemblies with Polypolish and pypolca.
+ */
+
+include { BWA_INDEX } from '../../../modules/nf-core/bwa/index/main'
+include { BWA_MEM } from '../../../modules/nf-core/bwa/mem/main'
+include { GUNZIP } from '../../../modules/nf-core/gunzip'
+include { POLYPOLISH_POLISH } from '../../../modules/nf-core/polypolish/polish/main'
+include { PYPOLCA_RUN } from '../../../modules/nf-core/pypolca/run/main'
+
+workflow SHORT_READ_POLISH {
+    take:
+    ch_assembly
+    ch_short_reads
+
+    main:
+
+    // Only assemblies built without short reads are polished. Hybrid and auto
+    // assemblies already used short reads during assembly.
+    ch_assembly_other = ch_assembly.filter { meta, _assembly -> meta.assembly_type != 'long' }
+    ch_assembly_long = ch_assembly.filter { meta, _assembly -> meta.assembly_type == 'long' }
+
+    // join() emits unmatched items from either side, and the shape differs
+    // between them: a matched or left-unmatched item has four elements, while
+    // a right-unmatched short-read item has three. Branch on the entry itself
+    // so assemblies without short reads are kept and short-read-only samples
+    // are ignored.
+    ch_assembly_long
+        .map { meta, assembly -> [meta.sample, meta, assembly] }
+        .join(
+            ch_short_reads.map { meta, reads -> [meta.sample, [meta, reads]] },
+            remainder: true
+        )
+        .branch { entry ->
+            def short_reads = entry.size() > 3 ? entry[3] : null
+            def has_assembly = entry.size() > 2 && entry[1] != null
+            with_short: has_assembly && short_reads != null
+            without_short: has_assembly && short_reads == null
+        }
+        .set { ch_assembly_long_split }
+
+    ch_assembly_unpolished = ch_assembly_other.mix(
+        ch_assembly_long_split.without_short.map { entry -> [entry[1], entry[2]] }
+    )
+
+    ch_assembly_long_split.with_short
+        .map { entry -> [entry[1], entry[2], entry[3][1]] }
+        .branch { _meta, assembly, _reads ->
+            gzip: assembly.name.endsWith('.gz')
+            plain: !assembly.name.endsWith('.gz')
+        }
+        .set { ch_assembly_with_short }
+
+    // Polypolish requires uncompressed FASTA input.
+    GUNZIP(
+        ch_assembly_with_short.gzip.map { meta, assembly, _reads -> [meta, assembly] }
+    )
+
+    ch_assembly_with_short_uncompressed = ch_assembly_with_short.plain.mix(
+        GUNZIP.out.gunzip.map { meta, assembly -> [meta.id, meta, assembly] }.join(
+            ch_assembly_with_short.gzip.map { meta, _assembly, reads -> [meta.id, reads] }
+        ).map { _id, meta, assembly, reads -> [meta, assembly, reads] }
+    )
+
+    if (!params.skip_polypolish) {
+        ch_assembly_polypolish_input = ch_assembly_with_short_uncompressed.map { meta, assembly, reads ->
+            def new_meta = meta.clone()
+            new_meta.id = meta.id + '-polypolish'
+            [new_meta, assembly, reads]
+        }
+
+        BWA_INDEX(
+            ch_assembly_polypolish_input.map { meta, assembly, _reads -> [meta, assembly] },
+            [],
+        )
+
+        BWA_MEM(
+            ch_assembly_polypolish_input.map { meta, _assembly, reads -> [meta, reads] },
+            BWA_INDEX.out.index,
+            ch_assembly_polypolish_input.map { meta, assembly, _reads -> [meta, assembly] },
+            false,
+        )
+
+        POLYPOLISH_POLISH(
+            ch_assembly_polypolish_input.map { meta, assembly, _reads -> [meta, assembly] },
+            BWA_MEM.out.sam,
+            false,
+        )
+
+        ch_assembly_for_pypolca = POLYPOLISH_POLISH.out.fasta
+            .map { meta, assembly -> [meta.id, meta, assembly] }
+            .join(
+                ch_assembly_polypolish_input.map { meta, _assembly, reads -> [meta.id, reads] }
+            )
+            .map { _id, meta, assembly, reads -> [meta, assembly, reads] }
+    } else {
+        ch_assembly_for_pypolca = ch_assembly_with_short_uncompressed
+    }
+
+    if (!params.skip_pypolca) {
+        ch_assembly_pypolca_input = ch_assembly_for_pypolca.map { meta, assembly, reads ->
+            def new_meta = meta.clone()
+            new_meta.id = meta.id + '-pypolca'
+            [new_meta, assembly, reads]
+        }
+
+        PYPOLCA_RUN(
+            ch_assembly_pypolca_input
+        )
+
+        ch_assembly_polished = PYPOLCA_RUN.out.polished
+    } else {
+        ch_assembly_polished = ch_assembly_for_pypolca.map { meta, assembly, _reads -> [meta, assembly] }
+    }
+
+    emit:
+    assembly = ch_assembly_unpolished.mix(ch_assembly_polished)
+}
