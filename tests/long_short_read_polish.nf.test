@@ -21,12 +21,20 @@ nextflow_pipeline {
                     pypolca_fastas.add(fasta)
                 }
             }
+            def bwa_mem_tasks = workflow.trace.tasks().findAll { it.name.contains('BWA_MEM') }
+            def bwa_index_tasks = workflow.trace.tasks().findAll { it.name.contains('BWA_INDEX') }
+            def polypolish_tasks = workflow.trace.tasks().findAll { it.name.contains('POLYPOLISH_POLISH') }
+            def pypolca_tasks = workflow.trace.tasks().findAll { it.name.contains('PYPOLCA_RUN') }
             // stable_name: All files + folders in ${params.outdir}/ with a stable name
             def stable_name = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignoreFile: 'tests/.nftignore_files_entirely')
             // stable_path: All files in ${params.outdir}/ with stable content
             def stable_path = getAllFilesFromDir(params.outdir, ignoreFile: 'tests/.nftignore')
             assertAll(
                 { assert workflow.success },
+                { assert bwa_mem_tasks.size() == 3 },
+                { assert bwa_index_tasks.size() == 2 },
+                { assert polypolish_tasks.size() == 2 },
+                { assert pypolca_tasks.size() == 2 },
                 { assert polypolish_fastas?.size() == 2 },
                 { assert pypolca_fastas?.size() == 2 },
                 { assert snapshot(

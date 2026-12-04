@@ -74,16 +74,65 @@ workflow SHORT_READ_POLISH {
             [],
         )
 
+        // Join the index back by assembly id. Process outputs are not guaranteed
+        // to arrive in input order, so never pair index and assembly channels
+        // positionally.
+        ch_bwa_input = ch_assembly_polypolish_input
+            .map { meta, assembly, reads -> [meta.id, meta, assembly, reads] }
+            .join(
+                BWA_INDEX.out.index.map { meta, index -> [meta.id, index] }
+            )
+            .flatMap { _id, meta, assembly, reads, index ->
+                // Polypolish needs one SAM per read file, and BWA only reports
+                // all alignments for single-end or unpaired reads. Align R1 and
+                // R2 separately.
+                def read_files = reads instanceof List ? reads : [reads]
+                read_files.indices.collect { i ->
+                    [meta + [read: i + 1], read_files[i], index, assembly]
+                }
+            }
+
+        ch_bwa_input
+            .multiMap { meta, reads, index, assembly ->
+                reads: [meta, reads]
+                index: [meta, index]
+                assembly: [meta, assembly]
+            }
+            .set { ch_bwa_channels }
+
         BWA_MEM(
-            ch_assembly_polypolish_input.map { meta, _assembly, reads -> [meta, reads] },
-            BWA_INDEX.out.index,
-            ch_assembly_polypolish_input.map { meta, assembly, _reads -> [meta, assembly] },
+            ch_bwa_channels.reads,
+            ch_bwa_channels.index,
+            ch_bwa_channels.assembly,
             false,
         )
 
+        // Group SAMs by assembly and sort them so R1 precedes R2.
+        ch_sam = BWA_MEM.out.sam
+            .map { meta, sam -> [meta.id, meta.read, sam] }
+            .groupTuple(by: [0])
+            .map { id, read_indices, sams ->
+                def ordered = [read_indices, sams]
+                    .transpose()
+                    .sort { a, b -> a[0] <=> b[0] }
+                [id, ordered.collect { pair -> pair[1] }]
+            }
+
+        ch_polypolish_input = ch_assembly_polypolish_input
+            .map { meta, assembly, _reads -> [meta.id, meta, assembly] }
+            .join(ch_sam)
+            .map { _id, meta, assembly, sams -> [meta, assembly, sams] }
+
+        ch_polypolish_input
+            .multiMap { meta, assembly, sams ->
+                fasta: [meta, assembly]
+                sams: [meta, sams]
+            }
+            .set { ch_polypolish_channels }
+
         POLYPOLISH_POLISH(
-            ch_assembly_polypolish_input.map { meta, assembly, _reads -> [meta, assembly] },
-            BWA_MEM.out.sam,
+            ch_polypolish_channels.fasta,
+            ch_polypolish_channels.sams,
             false,
         )
 
