@@ -50,4 +50,30 @@ nextflow_pipeline {
             )
         }
     }
+
+    test("-profile test_long_short_read_polish -stub -skip polypolish and pypolca") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir          = "$outputDir"
+                skip_polypolish = true
+                skip_pypolca    = true
+            }
+        }
+
+        then {
+            def bwa_mem_tasks    = workflow.trace.tasks().findAll { it.name.contains('BWA_MEM') }
+            def polypolish_tasks = workflow.trace.tasks().findAll { it.name.contains('POLYPOLISH_POLISH') }
+            def pypolca_tasks    = workflow.trace.tasks().findAll { it.name.contains('PYPOLCA_RUN') }
+            assertAll(
+                { assert workflow.success },
+                { assert bwa_mem_tasks.size() == 0 },
+                { assert polypolish_tasks.size() == 0 },
+                { assert pypolca_tasks.size() == 0 },
+                { assert !file("$outputDir/assembly/polishing").exists() }
+            )
+        }
+    }
 }

@@ -1,0 +1,51 @@
+{
+    "sarscov2 - paired-end - gzip - skip pypolca": {
+        "content": [
+            [
+                [
+                    "test-polypolish",
+                    "fasta"
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-04T13:02:05.113367183",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "sarscov2 - paired-end - two assemblies - both polishers": {
+        "content": [
+            [
+                [
+                    "test-a-polypolish-pypolca",
+                    "fasta"
+                ],
+                [
+                    "test-b-polypolish-pypolca",
+                    "fasta"
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-04T13:02:31.941529838",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "sarscov2 - paired-end - plain - skip polypolish": {
+        "content": [
+            [
+                [
+                    "test-pypolca",
+                    "fasta"
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-04T13:01:49.431336449",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    }
+}

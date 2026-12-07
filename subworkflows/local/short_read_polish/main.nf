@@ -20,31 +20,35 @@ workflow SHORT_READ_POLISH {
     ch_assembly_other = ch_assembly.filter { meta, _assembly -> meta.assembly_type != 'long' }
     ch_assembly_long = ch_assembly.filter { meta, _assembly -> meta.assembly_type == 'long' }
 
-    // join() emits unmatched items from either side, and the shape differs
-    // between them: a matched or left-unmatched item has four elements, while
-    // a right-unmatched short-read item has three. Branch on the entry itself
-    // so assemblies without short reads are kept and short-read-only samples
-    // are ignored.
-    ch_assembly_long
-        .map { meta, assembly -> [meta.sample, meta, assembly] }
+    ch_assembly_by_sample = ch_assembly_long.map { meta, assembly -> [meta.sample, meta, assembly] }
+    ch_short_by_sample   = ch_short_reads.map { meta, reads -> [meta.sample, meta, reads] }
+
+    // A sample can have several assemblies. join() matches only one item per
+    // key, so the other assemblies would receive no short reads.
+    ch_assembly_long_with_short = ch_assembly_by_sample
+        .combine(ch_short_by_sample, by: 0)
+        .map { _sample, meta, assembly, _short_meta, reads -> [meta, assembly, reads] }
+
+    ch_assembly_samples = ch_assembly_by_sample
+        .map { sample, _meta, _assembly -> [sample, true] }
+        .groupTuple(by: 0)
+        .map { sample, _trues -> [sample, true] }
+
+    ch_samples_without_short = ch_assembly_samples
         .join(
-            ch_short_reads.map { meta, reads -> [meta.sample, [meta, reads]] },
+            ch_short_by_sample.map { sample, _meta, _reads -> [sample, true] },
             remainder: true
         )
-        .branch { entry ->
-            def short_reads = entry.size() > 3 ? entry[3] : null
-            def has_assembly = entry.size() > 2 && entry[1] != null
-            with_short: has_assembly && short_reads != null
-            without_short: has_assembly && short_reads == null
-        }
-        .set { ch_assembly_long_split }
+        .filter { entry -> entry[2] == null }
+        .map { entry -> [entry[0], true] }
 
-    ch_assembly_unpolished = ch_assembly_other.mix(
-        ch_assembly_long_split.without_short.map { entry -> [entry[1], entry[2]] }
-    )
+    ch_assembly_long_without_short = ch_assembly_by_sample
+        .combine(ch_samples_without_short, by: 0)
+        .map { _sample, meta, assembly, _true -> [meta, assembly] }
 
-    ch_assembly_long_split.with_short
-        .map { entry -> [entry[1], entry[2], entry[3][1]] }
+    ch_assembly_unpolished = ch_assembly_other.mix(ch_assembly_long_without_short)
+
+    ch_assembly_long_with_short
         .branch { _meta, assembly, _reads ->
             gzip: assembly.name.endsWith('.gz')
             plain: !assembly.name.endsWith('.gz')
