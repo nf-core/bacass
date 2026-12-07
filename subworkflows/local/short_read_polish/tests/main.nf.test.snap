@@ -1,4 +1,27 @@
 {
+    "sarscov2 - pass-through assemblies - both polishers": {
+        "content": [
+            [
+                [
+                    "test-hybrid",
+                    "fasta"
+                ],
+                [
+                    "test-with-reads-polypolish-pypolca",
+                    "fasta"
+                ],
+                [
+                    "test-without-reads",
+                    "fasta"
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-07T11:39:41.575211162",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
     "sarscov2 - paired-end - gzip - skip pypolca": {
         "content": [
             [
