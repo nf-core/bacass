@@ -70,3 +70,5 @@ Dragonflye/*
 Medaka/*
 assembly/dragonflye/*
 assembly/polishing/medaka/*
+assembly/polishing/pypolca/*/*.vcf
+assembly/polishing/pypolca/*/*.report

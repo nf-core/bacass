@@ -1,0 +1,220 @@
+nextflow_workflow {
+
+    name "Test Subworkflow SHORT_READ_POLISH"
+    script "../main.nf"
+    workflow "SHORT_READ_POLISH"
+    config "./nextflow.config"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "short_read_polish"
+    tag "polypolish"
+    tag "pypolca"
+
+    test("sarscov2 - paired-end - plain - skip polypolish") {
+        options "-stub"
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'test', sample: 'test', assembly_type: 'long' ],
+                        file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta', checkIfExists: true)
+                    ]
+                )
+                input[1] = Channel.of(
+                    [
+                        [ id: 'test', sample: 'test', single_end: false ],
+                        [
+                            file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/fastq/test_1.fastq.gz', checkIfExists: true),
+                            file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/fastq/test_2.fastq.gz', checkIfExists: true)
+                        ]
+                    ]
+                )
+                input[2] = true
+                input[3] = false
+                """
+            }
+        }
+
+        then {
+            def bwa_index_tasks   = workflow.trace.tasks().findAll { it.name.contains('BWA_INDEX') }
+            def bwa_mem_tasks     = workflow.trace.tasks().findAll { it.name.contains('BWA_MEM') }
+            def polypolish_tasks  = workflow.trace.tasks().findAll { it.name.contains('POLYPOLISH_POLISH') }
+            def pypolca_tasks     = workflow.trace.tasks().findAll { it.name.contains('PYPOLCA_RUN') }
+            def gunzip_tasks      = workflow.trace.tasks().findAll { it.name.contains('GUNZIP') }
+            assertAll(
+                { assert workflow.success },
+                { assert bwa_index_tasks.size() == 0 },
+                { assert bwa_mem_tasks.size() == 0 },
+                { assert polypolish_tasks.size() == 0 },
+                { assert pypolca_tasks.size() == 1 },
+                { assert gunzip_tasks.size() == 0 },
+                { assert snapshot(
+                    workflow.out.assembly.collect { [it[0].id, it[1].toString().tokenize('.').last()] }.sort { it[0] }
+                ).match() }
+            )
+        }
+    }
+
+    test("sarscov2 - paired-end - gzip - skip pypolca") {
+        options "-stub"
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'test', sample: 'test', assembly_type: 'long' ],
+                        file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta.gz', checkIfExists: true)
+                    ]
+                )
+                input[1] = Channel.of(
+                    [
+                        [ id: 'test', sample: 'test', single_end: false ],
+                        [
+                            file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/fastq/test_1.fastq.gz', checkIfExists: true),
+                            file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/fastq/test_2.fastq.gz', checkIfExists: true)
+                        ]
+                    ]
+                )
+                input[2] = false
+                input[3] = true
+                """
+            }
+        }
+
+        then {
+            def bwa_index_tasks   = workflow.trace.tasks().findAll { it.name.contains('BWA_INDEX') }
+            def bwa_mem_tasks     = workflow.trace.tasks().findAll { it.name.contains('BWA_MEM') }
+            def polypolish_tasks  = workflow.trace.tasks().findAll { it.name.contains('POLYPOLISH_POLISH') }
+            def pypolca_tasks     = workflow.trace.tasks().findAll { it.name.contains('PYPOLCA_RUN') }
+            def gunzip_tasks      = workflow.trace.tasks().findAll { it.name.contains('GUNZIP') }
+            assertAll(
+                { assert workflow.success },
+                { assert bwa_index_tasks.size() == 1 },
+                { assert bwa_mem_tasks.size() == 2 },
+                { assert polypolish_tasks.size() == 1 },
+                { assert pypolca_tasks.size() == 0 },
+                { assert gunzip_tasks.size() == 1 },
+                { assert snapshot(
+                    workflow.out.assembly.collect { [it[0].id, it[1].toString().tokenize('.').last()] }.sort { it[0] }
+                ).match() }
+            )
+        }
+    }
+
+    test("sarscov2 - paired-end - two assemblies - both polishers") {
+        options "-stub"
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'test-a', sample: 'test', assembly_type: 'long' ],
+                        file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta.gz', checkIfExists: true)
+                    ],
+                    [
+                        [ id: 'test-b', sample: 'test', assembly_type: 'long' ],
+                        file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta.gz', checkIfExists: true)
+                    ]
+                )
+                input[1] = Channel.of(
+                    [
+                        [ id: 'test', sample: 'test', single_end: false ],
+                        [
+                            file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/fastq/test_1.fastq.gz', checkIfExists: true),
+                            file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/fastq/test_2.fastq.gz', checkIfExists: true)
+                        ]
+                    ]
+                )
+                input[2] = false
+                input[3] = false
+                """
+            }
+        }
+
+        then {
+            def bwa_index_tasks   = workflow.trace.tasks().findAll { it.name.contains('BWA_INDEX') }
+            def bwa_mem_tasks     = workflow.trace.tasks().findAll { it.name.contains('BWA_MEM') }
+            def polypolish_tasks  = workflow.trace.tasks().findAll { it.name.contains('POLYPOLISH_POLISH') }
+            def pypolca_tasks     = workflow.trace.tasks().findAll { it.name.contains('PYPOLCA_RUN') }
+            def gunzip_tasks      = workflow.trace.tasks().findAll { it.name.contains('GUNZIP') }
+            assertAll(
+                { assert workflow.success },
+                { assert bwa_index_tasks.size() == 2 },
+                { assert bwa_mem_tasks.size() == 4 },
+                { assert polypolish_tasks.size() == 2 },
+                { assert pypolca_tasks.size() == 2 },
+                { assert gunzip_tasks.size() == 2 },
+                { assert snapshot(
+                    workflow.out.assembly.collect { [it[0].id, it[1].toString().tokenize('.').last()] }.sort { it[0] }
+                ).match() }
+            )
+        }
+    }
+
+    test("sarscov2 - pass-through assemblies - both polishers") {
+        options "-stub"
+
+        when {
+            workflow {
+                """
+                input[0] = Channel.of(
+                    [
+                        [ id: 'test-with-reads', sample: 'with-reads', assembly_type: 'long' ],
+                        file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta', checkIfExists: true)
+                    ],
+                    [
+                        [ id: 'test-without-reads', sample: 'without-reads', assembly_type: 'long' ],
+                        file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta', checkIfExists: true)
+                    ],
+                    [
+                        [ id: 'test-hybrid', sample: 'hybrid', assembly_type: 'hybrid' ],
+                        file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta', checkIfExists: true)
+                    ]
+                )
+                input[1] = Channel.of(
+                    [
+                        [ id: 'with-reads', sample: 'with-reads', single_end: false ],
+                        [
+                            file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/fastq/test_1.fastq.gz', checkIfExists: true),
+                            file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/fastq/test_2.fastq.gz', checkIfExists: true)
+                        ]
+                    ],
+                    [
+                        [ id: 'hybrid', sample: 'hybrid', single_end: false ],
+                        [
+                            file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/fastq/test_1.fastq.gz', checkIfExists: true),
+                            file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/fastq/test_2.fastq.gz', checkIfExists: true)
+                        ]
+                    ]
+                )
+                input[2] = false
+                input[3] = false
+                """
+            }
+        }
+
+        then {
+            def bwa_index_tasks   = workflow.trace.tasks().findAll { it.name.contains('BWA_INDEX') }
+            def bwa_mem_tasks     = workflow.trace.tasks().findAll { it.name.contains('BWA_MEM') }
+            def polypolish_tasks  = workflow.trace.tasks().findAll { it.name.contains('POLYPOLISH_POLISH') }
+            def pypolca_tasks     = workflow.trace.tasks().findAll { it.name.contains('PYPOLCA_RUN') }
+            def gunzip_tasks      = workflow.trace.tasks().findAll { it.name.contains('GUNZIP') }
+            assertAll(
+                { assert workflow.success },
+                { assert bwa_index_tasks.size() == 1 },
+                { assert bwa_mem_tasks.size() == 2 },
+                { assert polypolish_tasks.size() == 1 },
+                { assert pypolca_tasks.size() == 1 },
+                { assert gunzip_tasks.size() == 0 },
+                { assert snapshot(
+                    workflow.out.assembly.collect { [it[0].id, it[1].toString().tokenize('.').last()] }.sort { it[0] }
+                ).match() }
+            )
+        }
+    }
+}

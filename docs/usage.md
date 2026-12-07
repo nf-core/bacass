@@ -95,6 +95,14 @@ This pipeline integrates multiple assembler tools that are all activated by defa
 > [!NOTE]
 > Dragonflye is a comprehensive pipeline designed for genome assembly of Oxford Nanopore Reads. It facilitates the utilization of Flye (default), Miniasm, and Raven assemblers, along with Racon (default) and Medaka polishers. For more information, visit the [Dragonflye GitHub](https://github.com/rpetit3/dragonflye) repository.
 
+### Short-read polishing of long-read assemblies
+
+Long-read assemblies can be polished with short reads when both read types are available. This requires `--assembly_type long` and a samplesheet with short reads. The pipeline preprocesses the short reads, then runs [Polypolish](https://github.com/rrwick/Polypolish) and [pypolca](https://github.com/gbouras13/pypolca), both with `--careful`.
+
+The short-read polishers run after Medaka or Nanopolish. Use `--skip_polypolish` or `--skip_pypolca` to skip either tool. `--skip_polish` only skips Medaka and Nanopolish.
+
+Hybrid and auto modes are unchanged. In auto mode, samples with both read types are treated as hybrid and are assembled with short and long reads, so they are not polished by this step.
+
 ### Updating the pipeline
 
 When you run the above command, Nextflow automatically pulls the pipeline code from GitHub and stores it as a cached version. When running the pipeline after this, it will always use the cached version if available - even if the pipeline has been updated since. To make sure that you're running the latest version of the pipeline, make sure that you regularly update the cached version of the pipeline:
