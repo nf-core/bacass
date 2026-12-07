@@ -149,8 +149,10 @@ workflow BACASS {
     ch_fastqc_raw_multiqc  = channel.empty()
     ch_fastqc_trim_multiqc = channel.empty()
     ch_fastp_json_multiqc  = channel.empty()
-    if (params.assembly_type in ['short', 'hybrid', 'auto'] ||
-        (params.assembly_type == 'long' && (!params.skip_polypolish || !params.skip_pypolca))) {
+
+    def polish_with_short_reads = params.assembly_type == 'long' && (!params.skip_polypolish || !params.skip_pypolca)
+
+    if (params.assembly_type in ['short', 'hybrid', 'auto'] || polish_with_short_reads) {
         //
         // MODULE: Concatenate FastQ files from same sample if required
         //
@@ -809,7 +811,7 @@ workflow BACASS {
     //
     // SUBWORKFLOW: Short-read polishing of long-read-only assemblies.
     //
-    if (params.assembly_type == 'long' && (!params.skip_polypolish || !params.skip_pypolca)) {
+    if (polish_with_short_reads) {
         SHORT_READ_POLISH(
             ch_assembly,
             ch_short_preprocessed
