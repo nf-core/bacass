@@ -814,7 +814,9 @@ workflow BACASS {
     if (polish_with_short_reads) {
         SHORT_READ_POLISH(
             ch_assembly,
-            ch_short_preprocessed
+            ch_short_preprocessed,
+            params.skip_polypolish,
+            params.skip_pypolca
         )
         ch_assembly = SHORT_READ_POLISH.out.assembly
     }

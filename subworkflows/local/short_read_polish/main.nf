@@ -12,6 +12,8 @@ workflow SHORT_READ_POLISH {
     take:
     ch_assembly
     ch_short_reads
+    skip_polypolish
+    skip_pypolca
 
     main:
 
@@ -66,7 +68,7 @@ workflow SHORT_READ_POLISH {
         ).map { _id, meta, assembly, reads -> [meta, assembly, reads] }
     )
 
-    if (!params.skip_polypolish) {
+    if (!skip_polypolish) {
         ch_assembly_polypolish_input = ch_assembly_with_short_uncompressed.map { meta, assembly, reads ->
             def new_meta = meta.clone()
             new_meta.id = meta.id + '-polypolish'
@@ -150,7 +152,7 @@ workflow SHORT_READ_POLISH {
         ch_assembly_for_pypolca = ch_assembly_with_short_uncompressed
     }
 
-    if (!params.skip_pypolca) {
+    if (!skip_pypolca) {
         ch_assembly_pypolca_input = ch_assembly_for_pypolca.map { meta, assembly, reads ->
             def new_meta = meta.clone()
             new_meta.id = meta.id + '-pypolca'

@@ -25,6 +25,12 @@ input:
       description: |
         Structure: [ val(meta), path(reads) ]
         Preprocessed short reads, paired by meta.sample with the assemblies.
+  - skip_polypolish:
+      type: boolean
+      description: Skip Polypolish.
+  - skip_pypolca:
+      type: boolean
+      description: Skip pypolca.
 output:
   - assembly:
       type: file
