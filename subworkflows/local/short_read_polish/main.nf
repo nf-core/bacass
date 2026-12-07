@@ -30,9 +30,9 @@ workflow SHORT_READ_POLISH {
         .map { _sample, meta, assembly, _short_meta, reads -> [meta, assembly, reads] }
 
     ch_assembly_samples = ch_assembly_by_sample
-        .map { sample, _meta, _assembly -> [sample, true] }
-        .groupTuple(by: 0)
-        .map { sample, _trues -> [sample, true] }
+        .map { sample, _meta, _assembly -> sample }
+        .unique()
+        .map { sample -> [sample, true] }
 
     ch_samples_without_short = ch_assembly_samples
         .join(
