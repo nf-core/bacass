@@ -9,11 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - [#337](https://github.com/nf-core/bacass/pull/337) Bump version to 2.8.0dev after the 2.7.0 release (by @Daniel-VM)
 - [#338](https://github.com/nf-core/bacass/pull/338) Merge nf-core template update 4.2.2, including a FASTQC update to 0.13.0 (by @d4straub)
-- [#XXXX](https://github.com/nf-core/bacass/pull/XXXX) Preprocess short reads in `--assembly_type long` when short-read polishing is enabled (by @d4straub)
+- [#339](https://github.com/nf-core/bacass/pull/339) Preprocess short reads in `--assembly_type long` when short-read polishing is enabled (by @d4straub)
 
 ### `Added`
 
-- [#XXXX](https://github.com/nf-core/bacass/pull/XXXX) Add Polypolish and pypolca short-read polishing for long-read-only assemblies (by @d4straub)
+- [#339](https://github.com/nf-core/bacass/pull/339) Add Polypolish and pypolca short-read polishing for long-read-only assemblies (by @d4straub)
 
 ### `Fixed`
 
