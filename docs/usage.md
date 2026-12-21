@@ -97,7 +97,7 @@ This pipeline integrates multiple assembler tools that are all activated by defa
 
 ### Short-read polishing of long-read assemblies
 
-Long-read assemblies can be polished with short reads when both read types are available. This requires `--assembly_type long` and a samplesheet with short reads. The pipeline preprocesses the short reads, then runs [Polypolish](https://github.com/rrwick/Polypolish) and [pypolca](https://github.com/gbouras13/pypolca), both with `--careful`.
+Long-read assemblies are polished with short reads by default when both read types are available. This requires `--assembly_type long` and a samplesheet with short reads. The pipeline preprocesses the short reads, then runs [Polypolish](https://github.com/rrwick/Polypolish) and [pypolca](https://github.com/gbouras13/pypolca), both with `--careful`.
 
 The short-read polishers run after Medaka or Nanopolish. Use `--skip_polypolish` or `--skip_pypolca` to skip either tool. `--skip_polish` only skips Medaka and Nanopolish.
 
