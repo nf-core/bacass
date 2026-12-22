@@ -153,7 +153,9 @@ The pipeline includes a dedicated step for short and long reads QC as well as co
 Trimmed reads are assembled with [Unicycler](https://github.com/rrwick/Unicycler) or [MEGAHIT](https://github.com/voutcn/megahit) in `short` assembly mode. In `hybrid` mode, [Unicycler](https://github.com/rrwick/Unicycler) and [Dragonflye](https://github.com/rpetit3/dragonflye) are available. For long-read assembly, the pipeline supports [Unicycler](https://github.com/rrwick/Unicycler), [Canu](https://github.com/marbl/canu), [Miniasm](https://github.com/lh3/miniasm), [Flye](https://github.com/mikolmogorov/Flye), [Raven](https://github.com/lbcb-sci/raven), [Dragonflye](https://github.com/rpetit3/dragonflye), and [Autocycler](https://github.com/rrwick/Autocycler).
 Unicycler is a pipeline on its own, which at least for Illumina reads mainly acts as a frontend to Spades with added polishing steps.
 
-With the default `--assembly_type auto`, nf-core/bacass detects the read type for each sample and runs only compatible assemblers. Output sample IDs include a `-short`, `-long`, or `-hybrid` suffix before the assembler name by default; this can be disabled with `--assembly_type_label false`. Sample IDs are unchanged when an explicit `--assembly_type` is selected.
+With the default `--assembly_type auto`, nf-core/bacass detects the read type for each sample and runs only compatible assemblers.
+Sample IDs include a `-short`, `-long`, or `-hybrid` suffix before the assembler name by default; this can be disabled with `--assembly_type_label false`.
+With an explicit `--assembly_type`, the read-type suffix is omitted. Assembler names and polishing tool names are still appended to the sample ID.
 
 <details markdown="1">
 <summary>Output files</summary>
@@ -214,6 +216,10 @@ Checkout the [Autocycler](https://github.com/rrwick/Autocycler) documentation fo
 
 Assemblies that include ONT long reads, including hybrid assemblies, can be polished using [Medaka](https://github.com/nanoporetech/medaka) or [NanoPolish](https://github.com/jts/nanopolish). Nanopolish requires Fast5 files.
 
+Long-read-only assemblies can also be polished with short reads. This applies when `--assembly_type long` is forced and the samplesheet supplies short reads. By default, the pipeline runs [Polypolish](https://github.com/rrwick/Polypolish) and then [pypolca](https://github.com/gbouras13/pypolca), both with `--careful`. Use `--skip_polypolish` or `--skip_pypolca` to skip either tool.
+
+Medaka or Nanopolish runs first when enabled. The final assembly is the pypolca output when pypolca runs, otherwise the Polypolish output when Polypolish runs, otherwise the output of the preceding step. Each polishing step appends its name to the sample ID, for example `sample-miniasm-medaka-polypolish-pypolca` with Medaka enabled, or `sample-miniasm-polypolish-pypolca` with Medaka skipped. Samples without short reads keep the ID from the preceding step, for example `sample-miniasm-medaka`, or `sample-miniasm` when Medaka is skipped.
+
 <details markdown="1">
 <summary>Output files</summary>
 
@@ -226,6 +232,14 @@ Assemblies that include ONT long reads, including hybrid assemblies, can be poli
 
 - `assembly/polishing/nanopolish/`
   - `polished_genome.fa`: Polished consensus assembly in fasta format
+
+- `assembly/polishing/polypolish/`
+  - `*-polypolish.fasta`: Polypolish-polished assembly in fasta format
+
+- `assembly/polishing/pypolca/<polished_sample_id>/`
+  - `*_corrected.fasta`: pypolca-corrected assembly in fasta format
+  - `*.vcf`: Variants used for correction
+  - `*.report`: pypolca report
 
 </details>
 

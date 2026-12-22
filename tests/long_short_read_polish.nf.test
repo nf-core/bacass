@@ -1,0 +1,81 @@
+nextflow_pipeline {
+
+    name "Test short-read polishing of long-read-only assemblies"
+    script "../main.nf"
+    tag "pipeline"
+    profile "test_long_short_read_polish"
+
+    test("-profile test_long_short_read_polish") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def polypolish_fastas = file("$outputDir/assembly/polishing/polypolish")?.listFiles()?.findAll { it.name.endsWith('.fasta') }
+            def pypolca_fastas = []
+            file("$outputDir/assembly/polishing/pypolca")?.eachFileRecurse { fasta ->
+                if (fasta.name.endsWith('_corrected.fasta')) {
+                    pypolca_fastas.add(fasta)
+                }
+            }
+            def bwa_mem_tasks = workflow.trace.tasks().findAll { it.name.contains('BWA_MEM') }
+            def bwa_index_tasks = workflow.trace.tasks().findAll { it.name.contains('BWA_INDEX') }
+            def polypolish_tasks = workflow.trace.tasks().findAll { it.name.contains('POLYPOLISH_POLISH') }
+            def pypolca_tasks = workflow.trace.tasks().findAll { it.name.contains('PYPOLCA_RUN') }
+            // stable_name: All files + folders in ${params.outdir}/ with a stable name
+            def stable_name = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignoreFile: 'tests/.nftignore_files_entirely')
+            // stable_path: All files in ${params.outdir}/ with stable content
+            def stable_path = getAllFilesFromDir(params.outdir, ignoreFile: 'tests/.nftignore')
+            assertAll(
+                { assert workflow.success },
+                { assert bwa_mem_tasks.size() == 3 },
+                { assert bwa_index_tasks.size() == 2 },
+                { assert polypolish_tasks.size() == 2 },
+                { assert pypolca_tasks.size() == 2 },
+                { assert polypolish_fastas?.size() == 2 },
+                { assert pypolca_fastas?.size() == 2 },
+                { assert snapshot(
+                    // Number of successful tasks
+                    workflow.trace.succeeded().size(),
+                    // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions
+                    removeNextflowVersion("$outputDir/pipeline_info/nf_core_bacass_software_mqc_versions.yml"),
+                    // All stable path name, with a relative path
+                    stable_name,
+                    // All files with stable contents
+                    stable_path
+                ).match() }
+            )
+        }
+    }
+
+    test("-profile test_long_short_read_polish -stub -skip polypolish and pypolca") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir          = "$outputDir"
+                skip_polypolish = true
+                skip_pypolca    = true
+            }
+        }
+
+        then {
+            def bwa_mem_tasks    = workflow.trace.tasks().findAll { it.name.contains('BWA_MEM') }
+            def polypolish_tasks = workflow.trace.tasks().findAll { it.name.contains('POLYPOLISH_POLISH') }
+            def pypolca_tasks    = workflow.trace.tasks().findAll { it.name.contains('PYPOLCA_RUN') }
+            def quast_tasks      = workflow.trace.tasks().findAll { it.name.contains('QUAST') }
+            assertAll(
+                { assert workflow.success },
+                { assert bwa_mem_tasks.size() == 0 },
+                { assert polypolish_tasks.size() == 0 },
+                { assert pypolca_tasks.size() == 0 },
+                { assert !file("$outputDir/assembly/polishing").exists() },
+                { assert quast_tasks.size() > 0 }
+            )
+        }
+    }
+}

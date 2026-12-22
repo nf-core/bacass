@@ -268,7 +268,7 @@
                     "default": "medaka",
                     "fa_icon": "fas fa-hotdog",
                     "description": "Which assembly polishing method to use.",
-                    "help_text": "Defines the polishing method for assemblies that include ONT long reads.",
+                    "help_text": "Defines the polishing method for assemblies that include ONT long reads. Set to none to skip Medaka and Nanopolish. Polypolish and pypolca are controlled by skip_polypolish and skip_pypolca.",
                     "enum": ["medaka", "nanopolish", "none"]
                 }
             }
@@ -358,6 +358,16 @@
                     "type": "boolean",
                     "fa_icon": "fas fa-forward",
                     "description": "Skip Medaka or Nanopolish polishing for long-read and hybrid assemblies."
+                },
+                "skip_polypolish": {
+                    "type": "boolean",
+                    "fa_icon": "fas fa-forward",
+                    "description": "Skip Polypolish short-read polishing for long-read-only assemblies."
+                },
+                "skip_pypolca": {
+                    "type": "boolean",
+                    "fa_icon": "fas fa-forward",
+                    "description": "Skip pypolca short-read polishing for long-read-only assemblies."
                 },
                 "skip_multiqc": {
                     "type": "boolean",
